@@ -1,5 +1,6 @@
 import { db } from "./db.js";
 import { DURATION_MINUTES } from "./fees.js";
+import { bookingDeadline, expirePendingBookings } from "../services/booking-expiry.js";
 
 /** Avatar default bila mentor belum mengunggah foto. */
 const FALLBACK_PHOTO = "/avatar-default.svg";
@@ -9,11 +10,14 @@ const FALLBACK_PHOTO = "/avatar-default.svg";
  * Mengembalikan null bila tidak ada atau bukan milik student.
  */
 export async function getBookingDetail(bookingId, studentId) {
+  await expirePendingBookings({ bookingId });
   const [rows] = await db.query(
     `SELECT 
       b.id,
       b.reference,
       b.status,
+      b.expires_at,
+      b.created_at,
       b.mentor_id,
       b.student_id,
       b.topic,
@@ -44,6 +48,7 @@ export async function getBookingDetail(bookingId, studentId) {
     id: b.id,
     reference: b.reference,
     status: b.status,
+    expiresAt: b.status === "menunggu_pembayaran" ? new Date(bookingDeadline(b)).toISOString() : null,
     mentorId: b.mentor_id,
     studentId: b.student_id,
     mentorName: b.mentor_name,
@@ -65,6 +70,7 @@ const PAYMENT_STATUS_LABEL = {
   selesai: { label: "Selesai", tone: "teal" },
   diproses: { label: "Diproses", tone: "neutral" },
   refund: { label: "Refund", tone: "neutral" },
+  kedaluwarsa: { label: "Kedaluwarsa", tone: "neutral" },
 };
 
 /** Daftar transaksi (pembayaran) milik mahasiswa, terbaru dulu. */
@@ -73,6 +79,7 @@ export async function getStudentTransactions(studentId) {
     `SELECT 
       b.id,
       b.created_at,
+      b.status AS booking_status,
       b.duration_minutes,
       b.hourly_rate_snapshot,
       p.total AS payment_total,
@@ -90,7 +97,7 @@ export async function getStudentTransactions(studentId) {
   );
 
   return rows.map((b) => {
-    const status = b.payment_status ?? "diproses";
+    const status = b.booking_status === "kedaluwarsa" ? "kedaluwarsa" : b.payment_status ?? "diproses";
     const meta = PAYMENT_STATUS_LABEL[status] ?? { label: status, tone: "neutral" };
     return {
       id: b.id,
@@ -111,7 +118,7 @@ export async function getStudentTransactionSummary(studentId) {
     `SELECT p.total, p.status 
      FROM payments p
      JOIN bookings b ON p.booking_id = b.id
-     WHERE b.student_id = ?`,
+     WHERE b.student_id = ? AND b.status != 'kedaluwarsa'`,
     [studentId]
   );
 

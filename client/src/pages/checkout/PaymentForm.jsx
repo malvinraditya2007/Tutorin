@@ -16,14 +16,30 @@ export function PaymentForm({
   serviceFee,
   total,
   durationMinutes,
+  expiresAt,
 }) {
   const navigate = useNavigate();
   const [method, setMethod] = React.useState("ewallet");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState(null);
+  const [now, setNow] = React.useState(Date.now);
+  const deadline = new Date(expiresAt).getTime();
+  const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const expired = !Number.isFinite(deadline) || remaining === 0;
+
+  React.useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [expiresAt]);
 
   const handlePay = async (e) => {
     e.preventDefault();
+    if (loading) return;
+    if (Date.now() >= deadline || !Number.isFinite(deadline)) {
+      setNow(Date.now());
+      setError("Waktu pembayaran habis. Silakan pilih jadwal lagi.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -42,6 +58,11 @@ export function PaymentForm({
       className="sticky top-6 flex flex-col gap-5 rounded-xl border border-neutral-200/80 bg-white p-5 shadow-sm"
     >
       <h2 className="text-base font-semibold tracking-tight text-neutral-900">Metode pembayaran</h2>
+      <p className="text-sm text-neutral-600" role="status">
+        {expired
+          ? "Waktu pembayaran habis. Slot dilepas otomatis; silakan pilih jadwal lagi."
+          : `Selesaikan dalam ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}.`}
+      </p>
 
       {error && (
         <div className="rounded-lg bg-danger-50 p-2.5 text-xs font-medium text-danger-700">
@@ -88,7 +109,7 @@ export function PaymentForm({
 
       <button
         type="submit"
-        disabled={loading}
+        disabled={loading || expired}
         className="flex h-12 items-center justify-center gap-2 rounded-lg bg-accent-500 text-sm font-semibold tracking-tight text-white transition duration-150 hover:bg-accent-600 active:scale-[0.98] disabled:opacity-50"
       >
         {loading ? "Memproses…" : "Bayar sekarang"}

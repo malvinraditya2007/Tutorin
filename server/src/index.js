@@ -5,8 +5,11 @@ import { loadUser } from "./middleware/auth.js";
 import authRoutes from "./routes/auth.js";
 import publicRoutes from "./routes/public.js";
 import apiRoutes from "./routes/api.js";
+import { utcJsonReplacer } from "./lib/datetime.js";
+import { expirePendingBookings } from "./services/booking-expiry.js";
 
 const app = express();
+app.set("json replacer", utcJsonReplacer);
 const PORT = Number(process.env.PORT ?? 4000);
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
 
@@ -29,6 +32,17 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: "Terjadi kesalahan pada server." });
 });
 
+let sweeping = false;
+async function sweepExpiredBookings() {
+  if (sweeping) return;
+  sweeping = true;
+  try { await expirePendingBookings(); }
+  catch (error) { console.error("Booking expiry failed:", error); }
+  finally { sweeping = false; }
+}
+
 app.listen(PORT, () => {
   console.log(`Tutorin API berjalan di http://localhost:${PORT}`);
+  void sweepExpiredBookings();
+  setInterval(sweepExpiredBookings, 60_000).unref();
 });

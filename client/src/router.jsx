@@ -21,7 +21,6 @@ import PrivasiPage from "@/pages/Privasi";
 // Auth Pages
 import LoginPage from "@/pages/auth/Login";
 import DaftarPage from "@/pages/auth/Daftar";
-import LupaPasswordPage from "@/pages/auth/LupaPassword";
 import OnboardingProfilPage from "@/pages/auth/OnboardingProfil";
 import OnboardingMataKuliahPage from "@/pages/auth/OnboardingMataKuliah";
 
@@ -77,7 +76,6 @@ export const router = createBrowserRouter([
     children: [
       { path: "/login", element: <LoginPage /> },
       { path: "/daftar", element: <DaftarPage /> },
-      { path: "/lupa-password", element: <LupaPasswordPage /> },
       { path: "/onboarding-mentor/profil", element: <OnboardingProfilPage /> },
       { path: "/onboarding-mentor/mata-kuliah", element: <OnboardingMataKuliahPage /> },
     ],

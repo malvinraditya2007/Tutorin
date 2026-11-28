@@ -12,6 +12,7 @@ import {
 import { AccountHeader } from "@/components/ui";
 import { useAuth } from "@/auth/auth";
 import { api } from "@/lib/api";
+import { formatNotifTime } from "@/lib/datetime";
 
 const CATEGORY_META = {
   sesi: {
@@ -40,13 +41,7 @@ const CATEGORY_META = {
   },
 };
 
-const timeFmt = (d) =>
-  new Date(d).toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const timeFmt = formatNotifTime;
 
 export default function NotifikasiPage() {
   const { user } = useAuth();

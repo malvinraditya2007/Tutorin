@@ -39,8 +39,10 @@ export default function CheckoutPage() {
     api.get(`/bookings/${bookingId}`)
       .then((data) => {
         if (!active) return;
-        if (data.booking.status !== "menunggu_pembayaran") {
+        if (["dibayar", "diterima", "selesai"].includes(data.booking.status)) {
           navigate(`/konfirmasi?booking=${data.booking.id}`, { replace: true });
+        } else if (data.booking.status !== "menunggu_pembayaran") {
+          setError("Booking sudah berakhir. Silakan pilih jadwal lagi.");
         } else {
           setBooking(data.booking);
         }
@@ -95,7 +97,7 @@ export default function CheckoutPage() {
           </div>
           <span className="flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-neutral-500">
             <Timer size={14} strokeWidth={1.75} aria-hidden="true" />
-            Slot ditahan
+            Slot ditahan maks. 30 menit
           </span>
         </div>
 
@@ -149,6 +151,7 @@ export default function CheckoutPage() {
               serviceFee={booking.serviceFee}
               total={booking.total}
               durationMinutes={booking.durationMinutes}
+              expiresAt={booking.expiresAt}
             />
           </div>
         </div>

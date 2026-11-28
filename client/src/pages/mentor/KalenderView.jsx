@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Plus, Trash2, Info, Lock, Calendar as CalendarIcon, Check } from "lucide-react";
 import { api } from "@/lib/api";
-import { formatDate, formatTime } from "@/lib/datetime";
+import { formatDate, formatTime, fromWibInput, toWibInput } from "@/lib/datetime";
 
 const dayFmt = (iso) =>
   formatDate(iso, { weekday: "long", day: "numeric", month: "long" });
@@ -9,11 +9,7 @@ const timeFmt = formatTime;
 
 export function KalenderView({ slots = [], onReload }) {
   const [selectedDate, setSelectedDate] = React.useState(() => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+    return toWibInput(new Date()).slice(0, 10);
   });
 
   const [customTime, setCustomTime] = React.useState("");
@@ -45,7 +41,7 @@ export function KalenderView({ slots = [], onReload }) {
     }
     setPending(true);
     try {
-      await api.post("/mentor/slots", { startsAt: new Date(customTime).toISOString() });
+      await api.post("/mentor/slots", { startsAt: fromWibInput(customTime).toISOString() });
       setCustomTime("");
       if (onReload) onReload();
     } catch (err) {
@@ -76,7 +72,7 @@ export function KalenderView({ slots = [], onReload }) {
         if (existingSlot.state === "booked") return;
         await api.delete(`/mentor/slots/${existingSlot.id}`);
       } else {
-        await api.post("/mentor/slots", { startsAt: new Date(dateTimeLocal).toISOString() });
+        await api.post("/mentor/slots", { startsAt: fromWibInput(dateTimeLocal).toISOString() });
       }
       if (onReload) onReload();
     } catch (err) {
@@ -93,14 +89,7 @@ export function KalenderView({ slots = [], onReload }) {
     const dateTimeLocal = `${selectedDate}T${timeString}`;
 
     const existingSlot = slots.find((s) => {
-      const d = new Date(s.startsAt);
-      const sYear = d.getFullYear();
-      const sMonth = String(d.getMonth() + 1).padStart(2, "0");
-      const sDay = String(d.getDate()).padStart(2, "0");
-      const sHour = String(d.getHours()).padStart(2, "0");
-      const sMin = String(d.getMinutes()).padStart(2, "0");
-      const sLocal = `${sYear}-${sMonth}-${sDay}T${sHour}:${sMin}`;
-      return sLocal === dateTimeLocal;
+      return toWibInput(s.startsAt) === dateTimeLocal;
     });
 
     return { timeString, dateTimeLocal, existingSlot };
@@ -112,7 +101,7 @@ export function KalenderView({ slots = [], onReload }) {
       <div className="flex flex-col gap-5 rounded-2xl border border-neutral-200/80 bg-white p-6">
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-bold tracking-tight text-neutral-900">Tambah Slot Cepat</h2>
-          <p className="text-xs text-neutral-500">Pilih tanggal dan klik waktu untuk membuka atau menutup slot (durasi 60 menit).</p>
+          <p className="text-xs text-neutral-500">Semua waktu dalam WIB. Pilih tanggal dan klik waktu untuk membuka atau menutup slot (durasi 60 menit).</p>
         </div>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">

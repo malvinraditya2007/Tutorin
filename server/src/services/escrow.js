@@ -1,9 +1,6 @@
 import crypto from "crypto";
 import { db, withTransaction } from "../lib/db.js";
-
-function formatDate(d) {
-  return d instanceof Date ? d.toISOString().slice(0, 19).replace("T", " ") : d;
-}
+import { sqlDate } from "../lib/datetime.js";
 
 /**
  * Pelepasan escrow otomatis (lazy settle).
@@ -24,8 +21,8 @@ export async function settleDueSessions(now = new Date()) {
     LEFT JOIN payments p ON p.booking_id = b.id
     JOIN subjects s ON b.subject_id = s.id
     JOIN users um ON b.mentor_id = um.id
-    WHERE b.status IN ('dibayar', 'diterima') AND b.scheduled_end_at < ?`,
-    [formatDate(now)]
+    WHERE b.status IN ('dibayar', 'diterima') AND p.status = 'escrow' AND b.scheduled_end_at < ?`,
+    [sqlDate(now)]
   );
 
   let settled = 0;
@@ -35,11 +32,12 @@ export async function settleDueSessions(now = new Date()) {
 
     await withTransaction(async (conn) => {
       const [freshRows] = await conn.query(
-        "SELECT status FROM bookings WHERE id = ? FOR UPDATE",
+        `SELECT b.status, p.status AS payment_status FROM bookings b
+         JOIN payments p ON p.booking_id = b.id WHERE b.id = ? FOR UPDATE`,
         [booking.id]
       );
       const fresh = freshRows[0];
-      if (!fresh || (fresh.status !== "dibayar" && fresh.status !== "diterima")) {
+      if (!fresh || fresh.payment_status !== "escrow" || (fresh.status !== "dibayar" && fresh.status !== "diterima")) {
         return;
       }
 

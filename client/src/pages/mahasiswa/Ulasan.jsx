@@ -15,16 +15,16 @@ import { AccountHeader } from "@/components/ui";
 import { useAuth } from "@/auth/auth";
 import { api } from "@/lib/api";
 import { ReviewForm } from "./ReviewForm";
+import { formatDate, formatTime } from "@/lib/datetime";
 
 const dateFmt = (d) =>
-  new Date(d).toLocaleDateString("id-ID", {
+  formatDate(d, {
     weekday: "short",
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-const timeFmt = (d) =>
-  new Date(d).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+const timeFmt = formatTime;
 
 function MentorAvatar({ photoUrl, name, size = "md" }) {
   const isDefault = !photoUrl || photoUrl === "/avatar-default.svg";

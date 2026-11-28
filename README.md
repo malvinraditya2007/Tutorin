@@ -21,6 +21,10 @@ Sesi mentoring dan koordinasi dilakukan melalui **Discord**. Pembayaran dikelola
 > [!NOTE]
 > **Catatan Escrow & Pembayaran**: Sistem transaksi dan escrow pada platform saat ini masih berstatus **simulasi (mock/dummy)** untuk keperluan pengembangan dan prototipe, serta belum terintegrasi dengan payment gateway riil.
 
+Checkout menahan slot maksimal **30 menit**, atau sampai awal sesi jika lebih cepat. Booking yang belum dibayar akan kedaluwarsa dan slot dibuka kembali melalui pemeriksaan berkala setiap menit serta saat jadwal/checkout diakses. Pembayaran yang terlambat ditolak; pembayaran ulang pada booking yang sudah dibayar tidak menambah saldo atau notifikasi lagi.
+
+Backend memvalidasi slot mendatang, kepemilikan slot, mata kuliah mentor, serta sesi online berdurasi tepat 60 menit. Waktu disimpan sebagai UTC, dikirim melalui API dengan penanda UTC, dan ditampilkan/dimasukkan sebagai **WIB**. Fitur lupa/reset password belum disediakan; halaman simulasi reset telah dihapus.
+
 ## Peran Pengguna
 | Peran | Deskripsi | Akses |
 |---|---|---|

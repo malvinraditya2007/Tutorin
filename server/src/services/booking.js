@@ -1,24 +1,26 @@
 import crypto from "crypto";
-import { db, withTransaction } from "../lib/db.js";
+import { withTransaction } from "../lib/db.js";
 import { computeFees, minutesToDurationEnum } from "../lib/fees.js";
+import { sqlDate, toUtcDate } from "../lib/datetime.js";
+import { BOOKING_HOLD_MS, expirePendingBookings } from "./booking-expiry.js";
 
 /** Service booking: pembuatan, penerimaan, penolakan. */
 
 export class BookingError extends Error {}
 
-/** Referensi booking singkat, mis. "TTR-4821". */
+/** Referensi acak agar tidak cepat bertabrakan. */
 function makeReference() {
-  return `TTR-${Math.floor(1000 + Math.random() * 8999)}`;
-}
-
-function formatDate(d) {
-  return d instanceof Date ? d.toISOString().slice(0, 19).replace("T", " ") : d;
+  return `TTR-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
 }
 
 /**
  * Buat booking berstatus `menunggu_pembayaran` dan tautkan ke slot.
  */
 export async function createBooking(studentId, input) {
+  if (input.durationMinutes !== 60 || input.mode !== "online") {
+    throw new BookingError("Booking hanya tersedia untuk sesi online 60 menit.");
+  }
+  await expirePendingBookings({ slotId: input.slotId });
   return withTransaction(async (conn) => {
     // 1. Validasi slot
     const [slotRows] = await conn.query(
@@ -33,16 +35,30 @@ export async function createBooking(studentId, input) {
     if (slot.state !== "open") {
       throw new BookingError("Slot sudah dipesan. Pilih waktu lain.");
     }
+    const start = toUtcDate(slot.starts_at).getTime();
+    const end = toUtcDate(slot.ends_at).getTime();
+    if (!Number.isFinite(start) || start <= Date.now()) {
+      throw new BookingError("Slot harus di waktu mendatang.");
+    }
+    if (end - start !== input.durationMinutes * 60 * 1000) {
+      throw new BookingError("Durasi booking tidak sesuai dengan jadwal slot.");
+    }
 
     // 2. Validasi mentor
     const [mentorRows] = await conn.query(
-      "SELECT hourly_rate, is_published FROM mentor_profiles WHERE user_id = ?",
+      `SELECT mp.hourly_rate, mp.is_published FROM mentor_profiles mp
+       JOIN users u ON u.id = mp.user_id WHERE mp.user_id = ? AND u.deleted_at IS NULL`,
       [input.mentorId]
     );
     const mentor = mentorRows[0];
     if (!mentor || !mentor.is_published) {
       throw new BookingError("Mentor tidak tersedia.");
     }
+    const [subjects] = await conn.query(
+      "SELECT subject_id FROM mentor_subjects WHERE mentor_id = ? AND subject_id = ?",
+      [input.mentorId, input.subjectId]
+    );
+    if (!subjects.length) throw new BookingError("Mata kuliah tidak diajar mentor ini.");
 
     const fees = computeFees(mentor.hourly_rate, input.durationMinutes);
     const durationEnum = minutesToDurationEnum(input.durationMinutes).replace(/^m/, "");
@@ -50,11 +66,12 @@ export async function createBooking(studentId, input) {
     const bookingId = crypto.randomUUID();
     const paymentId = crypto.randomUUID();
     const reference = makeReference();
+    const expiresAt = new Date(Math.min(Date.now() + BOOKING_HOLD_MS, start));
 
     await conn.query(
       `INSERT INTO bookings 
-        (id, reference, student_id, mentor_id, subject_id, slot_id, topic, scheduled_start_at, scheduled_end_at, duration_minutes, mode, status, hourly_rate_snapshot)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'menunggu_pembayaran', ?)`,
+        (id, reference, student_id, mentor_id, subject_id, slot_id, topic, scheduled_start_at, scheduled_end_at, duration_minutes, mode, status, hourly_rate_snapshot, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'menunggu_pembayaran', ?, ?)`,
       [
         bookingId,
         reference,
@@ -63,11 +80,12 @@ export async function createBooking(studentId, input) {
         input.subjectId,
         input.slotId,
         input.topic || null,
-        formatDate(slot.starts_at),
-        formatDate(slot.ends_at),
+        sqlDate(slot.starts_at),
+        sqlDate(slot.ends_at),
         durationEnum,
         input.mode,
         mentor.hourly_rate,
+        sqlDate(expiresAt),
       ]
     );
 
@@ -96,6 +114,7 @@ export async function createBooking(studentId, input) {
       durationMinutes: durationEnum,
       mode: input.mode,
       status: "menunggu_pembayaran",
+      expiresAt: expiresAt.toISOString(),
       hourlyRateSnapshot: mentor.hourly_rate,
     };
   });

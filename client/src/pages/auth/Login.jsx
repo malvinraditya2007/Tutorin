@@ -111,7 +111,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Ingat saya + lupa password */}
+            {/* Ingat saya */}
             <div className="flex items-center justify-between">
               <button
                 type="button"
@@ -130,12 +130,6 @@ export default function LoginPage() {
                 </span>
                 Ingat saya
               </button>
-              <Link
-                href="/lupa-password"
-                className="text-[13px] font-bold text-brand-650 hover:opacity-80"
-              >
-                Lupa password?
-              </Link>
             </div>
 
             {error && (

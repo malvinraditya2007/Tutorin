@@ -179,9 +179,9 @@ export function BookingPanel({ mentorId, subjects, pricePerHour, slots }) {
       {selectedSlot && (
         <div className="flex items-center gap-2 rounded-lg border border-accent-500/20 bg-accent-50 px-3 py-2.5 text-[13px] font-medium text-accent-600">
           <CalendarCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-          {new Date(selectedSlot.startsAt).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}
+          {formatDate(selectedSlot.startsAt, { weekday: "long", day: "numeric", month: "long" })}
           {" • "}
-          {new Date(selectedSlot.startsAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB
+          {formatTime(selectedSlot.startsAt)} WIB
         </div>
       )}
 

@@ -5,6 +5,7 @@ import { createBooking, BookingError } from "../services/booking.js";
 import { payBooking, PaymentError } from "../services/payment.js";
 import { createReview, listReviewableBookings, listSubmittedReviews, ReviewError } from "../services/review.js";
 import { settleDueSessions } from "../services/escrow.js";
+import { expirePendingBookings } from "../services/booking-expiry.js";
 import { listNotifications, markAllRead } from "../services/notification.js";
 import { addSlot, removeSlot, listSlots, SlotError } from "../services/slot.js";
 import {
@@ -87,6 +88,7 @@ router.get(
   "/student/transactions",
   requireRole("mahasiswa"),
   asyncHandler(async (req, res) => {
+    await expirePendingBookings({ studentId: req.user.id });
     await settleDueSessions();
     const [transactions, summary] = await Promise.all([
       getStudentTransactions(req.user.id),

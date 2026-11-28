@@ -38,7 +38,9 @@ export default function KonfirmasiPage() {
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
-    if (!bookingId) return;
+    if (!bookingId) { setLoading(false); return; }
+    setLoading(true);
+    setBooking(null);
     let active = true;
     api.get(`/bookings/${bookingId}`)
       .then((data) => {
@@ -67,6 +69,20 @@ export default function KonfirmasiPage() {
         <p className="text-sm text-neutral-600">Booking tidak ditemukan.</p>
         <Link href="/mahasiswa/dashboard" className="text-sm font-semibold text-brand-600 hover:underline">
           Lihat jadwal saya
+        </Link>
+      </div>
+    );
+  }
+
+  if (!["dibayar", "diterima", "selesai"].includes(booking.status)) {
+    const pending = booking.status === "menunggu_pembayaran";
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+        <p className="text-sm text-neutral-600">
+          {pending ? "Booking belum dibayar." : "Booking sudah berakhir. Silakan pilih jadwal lagi."}
+        </p>
+        <Link href={pending ? `/checkout?booking=${booking.id}` : "/cari-tutor"} className="text-sm font-semibold text-brand-600 hover:underline">
+          {pending ? "Lanjutkan pembayaran" : "Cari jadwal lain"}
         </Link>
       </div>
     );

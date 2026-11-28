@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { expirePendingBookings } from "../services/booking-expiry.js";
 
 /** Avatar default untuk mentor yang belum mengunggah foto. */
 const DEFAULT_AVATAR = "/avatar-default.svg";
@@ -130,6 +131,7 @@ export async function getTutors(limit = 50, filter) {
  * jika tidak ditemukan / belum terpublikasi.
  */
 export async function getTutorById(id) {
+  await expirePendingBookings({ mentorId: id });
   const [mentors] = await db.query(
     `SELECT 
       mp.user_id,

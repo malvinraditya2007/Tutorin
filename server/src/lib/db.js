@@ -28,6 +28,7 @@ function createConnectionConfig() {
       connectionLimit: 10,
       queueLimit: 0,
       dateStrings: true, // Kembalikan string untuk DATETIME/TIMESTAMP agar format konsisten
+      timezone: "Z",
     };
   }
 
@@ -46,10 +47,17 @@ function createConnectionConfig() {
     connectionLimit: 10,
     queueLimit: 0,
     dateStrings: true,
+    timezone: "Z",
   };
 }
 
 export const db = mysql.createPool(createConnectionConfig());
+// NOW(), TIMESTAMP and DATETIME must use the same UTC convention.
+db.on("connection", (connection) => {
+  connection.query("SET time_zone = '+00:00'", (error) => {
+    if (error) connection.destroy();
+  });
+});
 
 /**
  * Jalankan serangkaian operasi di dalam transaksi atomik MySQL.
@@ -61,8 +69,8 @@ export const db = mysql.createPool(createConnectionConfig());
  */
 export async function withTransaction(fn) {
   const conn = await db.getConnection();
-  await conn.beginTransaction();
   try {
+    await conn.beginTransaction();
     const result = await fn(conn);
     await conn.commit();
     return result;

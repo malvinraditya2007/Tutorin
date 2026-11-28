@@ -21,8 +21,8 @@ export const createBookingSchema = z.object({
   mentorId: z.string().uuid("Mentor tidak valid"),
   subjectId: z.string().uuid("Mata kuliah tidak valid"),
   slotId: z.string().uuid("Slot tidak valid"),
-  durationMinutes: z.union([z.literal(45), z.literal(60), z.literal(90)]),
-  mode: z.enum(["online", "offline"]),
+  durationMinutes: z.literal(60),
+  mode: z.literal("online"),
   topic: z.string().trim().max(200).optional(),
 });
 
